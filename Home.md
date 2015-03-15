@@ -12,4 +12,4 @@ Wondering if there could be a better design, and trying to hack it up.
   libraries?
 - would immutabiltiy in functional deliever a better teaching experience,
   - being closer to math
-  - immutable which naturally produces a step-by-step trace of algorithm steps
+  - being immutable which naturally produces a step-by-step trace of algorithm steps
