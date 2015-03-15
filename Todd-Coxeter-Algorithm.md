@@ -1,11 +1,5 @@
-Welcome to the grouper wiki!
-============================
 
-This is where I document use cases for the various algorithms
-
-***
-
-### Todd-Coxeter Algorithm
+## Todd-Coxeter Algorithm
 - Implemented this pretty much by reading Ken Brown's online notes
     - Cornell University, Math 7350
     - http://www.math.cornell.edu/~kbrown/7350/toddcox.pdf
