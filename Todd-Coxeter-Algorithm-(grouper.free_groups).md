@@ -23,11 +23,11 @@
 ;; the sequence is actually a state sequence of intermediate computations
 ;; a state is a hash-map with various 
 ;; try this to get the map keys
-;(:graph :coset-meta :r-queues :comment)
 (keys (nth (Todd-Coxeter-procedure ["aaa" "bbb" "abab"] ["a"]) 4))
+;(:graph :coset-meta :r-queues :comment)
 
 ;; to get the final (Caley) graph of the computation
-;; Note: use last only absolutely sure will terminate
+;; Note: use last only if absolutely sure that procedure will terminate
 (:graph (last (Todd-Coxeter-procedure ["aaa" "bbb" "abab"] ["a"])))
 ;{[4 "A"] 3,
 ; [2 "b"] 3,
@@ -101,8 +101,8 @@
 ; :r-queues {:scanned (), :unscanned ()},
 ; :comment "coincidence 2=1"}
 
-;; design has parts of the procedure decoupled, so makes it easy to do 
-;; this like these
+;; code design is based on having various parts of the procedure decoupled, 
+;; so makes it easy to do things like these
 ;; custom initializing the state and running
 (let [generators ["a" "b"]
     relations ["abABB" "baBAA"]
@@ -131,14 +131,14 @@
 ```
 - :r-queues hold the relation tables in forms of queues
     - :unscanned are relations that need to be scanned
-    - :scanned are relations that have are scanned
-    - relation "bbb" indicates the action that is yet undiscovered between the
-      nodes specified by :nodes
+    - :scanned are relations that have been scanned
+    - the queues store relations whose action is yet undiscovered by the
+      algorithm. To give on example on what a queued relation is
     - e.g. {:rel "bbb", :nodes [1 1], :row 1} indicates that procedure still
       needs to scan 1 -b-> ? -b-> ? -b-> ? -> 1
     - :row indicates to which node that relation belongs
-- :coset-meta has the required information for coincidence processing
-    - :equivalences is hash-map that stores node equivalances
+- :coset-meta contains information required for coincidence processing
+    - :equivalences is a hash-map that stores node equivalances
         - e.g. :equivalences {3 1, 2 1, 4 3, 5 3, 6 4} means node 3 equivalent to 1, node 2 to 1, etc...
     - :process-queue used to process nodes in order
     - :coset-next-label is the next node label to be assigned
