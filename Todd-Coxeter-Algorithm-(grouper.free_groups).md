@@ -26,21 +26,6 @@
 ;(:graph :coset-meta :r-queues :comment)
 (keys (nth (Todd-Coxeter-procedure ["aaa" "bbb" "abab"] ["a"]) 4))
 
-(clojure.pprint/pprint (keys (nth (Todd-Coxeter-procedure ["aaa" "bbb" "abab"] ["a"]) 4)))
-
-;{:graph {[2 "B"] 1, [1 "B"] nil, [1 "b"] 2, [1 "A"] 1, [1 "a"] 1},
-; :coset-meta
-; {:coset-next-label 3, :equivalences {}, :process-queue <-()-<},
-; :r-queues
-; {:scanned [],
-;  :unscanned
-;  ({:rel "bbb", :nodes [1 1], :row 1}
-;   {:rel "bab", :nodes [1 1], :row 1}
-;   {:rel "aaa", :nodes [2 2], :row 2}
-;   {:rel "bbb", :nodes [2 2], :row 2}
-;   {:rel "abab", :nodes [2 2], :row 2})},
-; :comment "new-node [1,b]=2"}
-
 ;; to get the final (Caley) graph of the computation
 ;; Note: use last only absolutely sure will terminate
 (:graph (last (Todd-Coxeter-procedure ["aaa" "bbb" "abab"] ["a"])))
@@ -86,5 +71,75 @@
       node 3
 
 
-#### 
+#### Internals
+
+```Clojure
+;; taking a closer look at the internals of a state
+(clojure.pprint/pprint 
+    (nth (Todd-Coxeter-procedure ["aaa" "bbb" "abab"] ["a"]) 4))
+;{:graph {[2 "B"] 1, [1 "B"] nil, [1 "b"] 2, [1 "A"] 1, [1 "a"] 1},
+; :coset-meta
+; {:coset-next-label 3, :equivalences {}, :process-queue <-()-<},
+; :r-queues
+; {:scanned [],
+;  :unscanned
+;  ({:rel "bbb", :nodes [1 1], :row 1}
+;   {:rel "bab", :nodes [1 1], :row 1}
+;   {:rel "aaa", :nodes [2 2], :row 2}
+;   {:rel "bbb", :nodes [2 2], :row 2}
+;   {:rel "abab", :nodes [2 2], :row 2})},
+; :comment "new-node [1,b]=2"}
+
+;; another example
+(clojure.pprint/pprint 
+    (last (Todd-Coxeter-procedure ["abABB" "baBAA"] [])))
+;{:graph {[1 "B"] 1, [1 "A"] 1, [1 "a"] 1, [1 "b"] 1},
+; :coset-meta
+; {:coset-next-label 7,
+;  :equivalences {3 1, 2 1, 4 3, 5 3, 6 4},
+;  :process-queue <-()-<},
+; :r-queues {:scanned (), :unscanned ()},
+; :comment "coincidence 2=1"}
+
+;; design has parts of the procedure decoupled, so makes it easy to do 
+;; this like these
+;; custom initializing the state and running
+(let [generators ["a" "b"]
+    relations ["abABB" "baBAA"]
+    machine (Todd-Coxeter-builder-state-machine generators relations [])
+    edge (fn [from e to] {[from e] to [to (inverse-word e)] from})
+    graph (reduce into  ;; initialize with these edges
+              (vector (edge 1 "a" 2) 
+                      (edge 2 "b" 3) 
+                      (edge 3 "A" 4)
+                      (edge 4 "B" 5))) 
+    ;; specify starting state as follows
+    state (-> (Todd-Coxeter-builder-initial-state generators relations)
+             (assoc-in [:coset-meta :coset-next-label] 6)
+             (assoc :graph graph)
+             (assoc-in [:r-queues :unscanned] 
+                       (vector 
+                         {:rel "B" :nodes [5 1] :row 5} {:rel "baBAA" :nodes [5 5] :row 5}
+                         {:rel "baBAA" :nodes [1 1] :row 1} {:rel "abABB" :nodes [1 1] :row 1}
+                         {:rel "baBAA" :nodes [2 2] :row 2} {:rel "abABB" :nodes [2 2] :row 2}
+                         {:rel "baBAA" :nodes [3 3] :row 3} {:rel "abABB" :nodes [3 3] :row 3}
+                         {:rel "baBAA" :nodes [4 4] :row 4} {:rel "abABB" :nodes [4 4] :row 4}
+                         )))
+    ;; lazy state sequence 
+    x (take-while (comp not nil?) (iterate machine state))]  
+    (last x))  ;; run 
+```
+- :r-queues hold the relation tables in forms of queues
+    - :unscanned are relations that need to be scanned
+    - :scanned are relations that have are scanned
+    - relation "bbb" indicates the action that is yet undiscovered between the
+      nodes specified by :nodes
+    - e.g. {:rel "bbb", :nodes [1 1], :row 1} indicates that procedure still
+      needs to scan 1 -b-> ? -b-> ? -b-> ? -> 1
+    - :row indicates to which node that relation belongs
+- :coset-meta has the required information for coincidence processing
+    - :equivalences is hash-map that stores node equivalances
+        - e.g. :equivalences {3 1, 2 1, 4 3, 5 3, 6 4} means node 3 equivalent to 1, node 2 to 1, etc...
+    - :process-queue used to process nodes in order
+    - :coset-next-label is the next node label to be assigned
 
